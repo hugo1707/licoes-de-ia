@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Treino Certo/Errado — IA, PLN, RAG e Visão Computacional</title>
+<style>
+:root{
+  --bg:#f5f6f8;--card:#fff;--ink:#1d2230;--muted:#667085;--line:#e3e6ec;
+  --brand:#3b5bdb;--brand-ink:#fff;--ok:#1b8a4b;--ok-bg:#e7f6ed;--bad:#c92a2a;--bad-bg:#fdecec;
+  --star:#f59f00;--l1:#2f9e44;--l2:#e8890c;--l3:#c92a2a;--chip:#eef1f6;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#12151c;--card:#1b1f2a;--ink:#e8ebf2;--muted:#9aa3b5;--line:#2b3140;
+  --brand:#6b8afd;--brand-ink:#0d1020;--ok:#4cc27f;--ok-bg:#16301f;--bad:#ff7b7b;--bad-bg:#3a1a1a;--chip:#262c3b;}
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.wrap{max-width:820px;margin:0 auto;padding:0 16px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;flex-wrap:wrap}
+h1{font-size:1.05rem;margin:0}
+nav{display:flex;gap:4px}
+nav button{background:none;border:0;padding:8px 14px;border-radius:8px;font:inherit;color:var(--muted);cursor:pointer}
+nav button.on{background:var(--chip);color:var(--ink);font-weight:600}
+main{padding:20px 0 60px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:16px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.spread{justify-content:space-between}
+.chip{display:inline-block;background:var(--chip);border-radius:99px;padding:2px 10px;font-size:.78rem;color:var(--muted)}
+.lv1{color:var(--l1);font-weight:600}.lv2{color:var(--l2);font-weight:600}.lv3{color:var(--l3);font-weight:600}
+.stmt{font-size:1.15rem;line-height:1.55;margin:14px 0 20px}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+button.big{font:inherit;font-size:1.05rem;font-weight:700;padding:14px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.big:hover:not(:disabled){border-color:var(--brand)}
+button.big:disabled{cursor:default;opacity:.55}
+button.big.sel{opacity:1;border-color:var(--brand)}
+button.pri{font:inherit;font-weight:600;background:var(--brand);color:var(--brand-ink);border:0;border-radius:10px;padding:10px 18px;cursor:pointer}
+button.sec{font:inherit;background:var(--chip);color:var(--ink);border:0;border-radius:10px;padding:8px 14px;cursor:pointer}
+button.danger{color:var(--bad)}
+button.star{background:none;border:0;font-size:1.6rem;line-height:1;cursor:pointer;color:var(--muted);padding:2px 6px}
+button.star.on{color:var(--star)}
+.fb{border-radius:12px;padding:14px 16px;margin-top:18px}
+.fb.ok{background:var(--ok-bg);border-left:5px solid var(--ok)}
+.fb.bad{background:var(--bad-bg);border-left:5px solid var(--bad)}
+.fb b.t{display:block;margin-bottom:4px}
+.why{font-size:.85rem;color:var(--muted);margin-top:10px}
+.steps{display:flex;gap:6px;margin-bottom:14px}
+.steps div{flex:1;text-align:center;padding:6px;border-radius:8px;background:var(--chip);color:var(--muted);font-size:.85rem}
+.steps div.miss{background:var(--bad-bg);color:var(--bad)}
+.steps div.done{background:var(--ok-bg);color:var(--ok)}
+.next{margin-top:12px;font-weight:600}
+.steps div.cur{background:var(--brand);color:var(--brand-ink);font-weight:700}
+select,input[type=text]{font:inherit;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+input[type=text]{flex:1;min-width:180px}
+label.chk{display:flex;gap:6px;align-items:center;font-size:.9rem;color:var(--muted)}
+.bar{height:10px;background:var(--chip);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--brand)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.kpi{background:var(--chip);border-radius:12px;padding:12px}
+.kpi b{font-size:1.5rem;display:block}
+.kpi span{font-size:.8rem;color:var(--muted)}
+.qi{border-top:1px solid var(--line);padding:12px 0;display:flex;gap:10px;align-items:flex-start}
+.qi:first-child{border-top:0}
+.qi p{margin:4px 0 0}
+.muted{color:var(--muted)}
+.small{font-size:.85rem}
+h2{font-size:1.1rem;margin:0 0 12px}
+.empty{text-align:center;color:var(--muted);padding:30px 10px}
+kbd{background:var(--chip);border-radius:4px;padding:0 5px;font-size:.8rem}
+</style>
+</head>
+<body>
+<header><div class="wrap top">
+  <h1>🧠 Treino Certo/Errado · IA</h1>
+  <nav id="nav"></nav>
+</div></header>
+<main class="wrap" id="app"></main>
+
+<script>
+/* ============ BANCO DE QUESTÕES ============
+   [tema, nível(1 fácil|2 médio|3 difícil), enunciado, gabarito(1 Certo|0 Errado), comentário curto]
+   Conteúdo alinhado ao edital: IA, ML, redes neurais, deep learning, PLN, mineração de texto,
+   visão computacional, IA generativa, LLM, RAG e Ciência de Dados. */
+const TOPICS={
+  fund:'Fundamentos de IA e ML', rn:'Redes neurais e deep learning', pln:'PLN',
+  txt:'Mineração de texto', vis:'Visão computacional', gen:'IA generativa e LLM',
+  rag:'RAG', cd:'Ciência de dados'
+};
+const LV={1:'Fácil',2:'Médio',3:'Difícil'};
+const RAW=[
+// ---- Fundamentos
+['fund',1,'Deep learning é um subconjunto do aprendizado de máquina, que, por sua vez, é um subconjunto da inteligência artificial.',1,'IA ⊃ ML ⊃ DL: cada uma é um recorte da anterior.'],
+['fund',1,'No aprendizado supervisionado, o modelo é treinado com exemplos que já possuem o rótulo (resposta esperada).',1,'Supervisionado = entrada + rótulo (ex.: e-mail → spam/não spam).'],
+['fund',1,'O aprendizado não supervisionado exige que todos os exemplos tenham rótulo definido previamente.',0,'É o contrário: busca padrões em dados sem rótulo, como na clusterização.'],
+['fund',1,'Todo sistema de inteligência artificial é, necessariamente, um sistema de aprendizado de máquina.',0,'Sistemas especialistas, baseados em regras, são IA e não aprendem com dados.'],
+['fund',2,'No aprendizado por reforço, um agente interage com um ambiente e aprende a partir de recompensas e penalidades.',1,'Ação → recompensa/penalidade → política melhor. Ex.: jogos, robótica.'],
+['fund',2,'IA fraca (estreita) executa tarefas específicas; filtros de spam e reconhecimento de voz são exemplos.',1,'IA fraca = foco em tarefa delimitada. Nenhuma IA atual é "geral".'],
+['fund',2,'A IA simbólica aprende regras automaticamente a partir de grandes volumes de dados, dispensando a representação explícita do conhecimento.',0,'Simbólica = regras lógicas e conhecimento explícito. Aprender dos dados é ML.'],
+['fund',2,'O aprendizado semissupervisionado combina poucos dados rotulados com muitos dados não rotulados.',1,'Útil quando rotular é caro.'],
+['fund',3,'Overfitting ocorre quando o modelo vai muito bem nos dados de treino, mas generaliza mal para dados novos.',1,'O modelo "decorou" o treino, inclusive o ruído.'],
+['fund',3,'Aumentar indefinidamente a complexidade de um modelo sempre reduz seu erro em dados novos.',0,'Complexidade excessiva leva a overfitting: o erro em dados novos volta a subir.'],
+['fund',3,'No aprendizado autossupervisionado, os rótulos são obtidos dos próprios dados, como prever a próxima palavra de um texto.',1,'Base do pré-treino dos LLMs: o texto "se rotula" sozinho.'],
+['fund',3,'O viés algorítmico decorre apenas de erros no código; dados de treinamento enviesados não o provocam.',0,'Dados que refletem desigualdades sociais geram decisões discriminatórias.'],
+['fund',2,'Heurísticas são regras práticas que ajudam a resolver problemas complexos sem garantia de solução ótima.',1,'Atalhos eficientes, ainda que aproximados.'],
+['fund',3,'A transparência efetiva em IA se esgota com a abertura do código-fonte do sistema.',0,'Exige explicar as decisões de forma compreensível, permitindo revisão e auditoria.'],
+
+// ---- Redes neurais e DL
+['rn',1,'Redes neurais artificiais são formadas por neurônios artificiais organizados em camadas.',1,'Entrada → camadas ocultas → saída.'],
+['rn',1,'O termo deep learning refere-se a redes neurais com várias camadas ocultas.',1,'"Profundo" = muitas camadas.'],
+['rn',1,'Durante o treinamento de uma rede neural, os pesos das conexões são ajustados para reduzir o erro.',1,'Aprender = ajustar pesos.'],
+['rn',1,'Em redes neurais, "época" é o número de neurônios existentes em cada camada.',0,'Época é uma passada completa pelo conjunto de treino.'],
+['rn',2,'Funções de ativação introduzem não linearidade; sem elas, várias camadas equivaleriam a uma única transformação linear.',1,'É a não linearidade que permite aprender padrões complexos.'],
+['rn',2,'O backpropagation propaga o erro da saída para as camadas anteriores, calculando os gradientes usados para atualizar os pesos.',1,'Retropropagação = cálculo do gradiente camada a camada.'],
+['rn',2,'Redes convolucionais (CNN) são típicas para imagens porque exploram padrões espaciais locais por meio de filtros.',1,'O mesmo filtro percorre a imagem detectando bordas, texturas etc.'],
+['rn',2,'Uma taxa de aprendizado muito alta é sempre vantajosa, pois acelera a convergência sem riscos.',0,'Passos grandes demais podem fazer a perda oscilar ou divergir.'],
+['rn',2,'Redes recorrentes (RNN) foram concebidas para dados sequenciais, mantendo um estado interno ao longo da sequência.',1,'Úteis para texto, áudio e séries temporais (antes dos transformers).'],
+['rn',3,'Transformers substituem a recorrência pelo mecanismo de atenção, o que permite processar os tokens de uma sequência em paralelo.',1,'Paralelismo é um dos motivos do sucesso dos transformers.'],
+['rn',3,'O gradiente descendente atualiza os pesos no mesmo sentido do gradiente da função de perda, com o objetivo de maximizar o erro.',0,'Atualiza no sentido oposto ao gradiente, para minimizar a perda.'],
+['rn',3,'Dropout desativa aleatoriamente neurônios durante o treinamento, o que ajuda a reduzir o overfitting.',1,'Evita dependência excessiva de neurônios específicos.'],
+['rn',3,'No problema do gradiente desaparecendo, os gradientes ficam muito pequenos em redes profundas, dificultando o aprendizado das camadas iniciais.',1,'Atenuam-se ao serem propagados para trás. ReLU e conexões residuais ajudam.'],
+['rn',3,'Redes neurais profundas costumam funcionar bem com poucas dezenas de exemplos, dispensando grandes volumes de dados.',0,'Em geral exigem muitos dados (ou transfer learning).'],
+['rn',2,'Uma rede neural com uma única camada, sem funções de ativação não lineares, aprende apenas relações lineares.',1,'Sem não linearidade, o modelo é linear.'],
+
+// ---- PLN
+['pln',1,'O PLN busca permitir que computadores compreendam, interpretem e gerem linguagem humana.',1,'Ex.: tradução, resumo, chatbots, análise de sentimentos.'],
+['pln',1,'Tokenização é a divisão do texto em unidades menores, como palavras ou subpalavras.',1,'Primeiro passo típico do pré-processamento.'],
+['pln',1,'Stopwords são palavras raras e de alto valor semântico que devem ser sempre mantidas.',0,'São palavras muito frequentes e pouco informativas (de, a, o), geralmente removidas.'],
+['pln',1,'Análise de sentimentos é uma tarefa de PLN que classifica a polaridade (positiva, negativa, neutra) de um texto.',1,'Muito usada em avaliações de produtos e redes sociais.'],
+['pln',2,'O stemming reduz a palavra ao radical por regras e pode gerar formas inexistentes; a lematização usa conhecimento linguístico para chegar ao lema.',1,'"correndo" → stem "corr" (pode não ser palavra); lema "correr".'],
+['pln',2,'Word embeddings representam palavras como vetores densos, nos quais palavras de significado próximo ficam próximas no espaço vetorial.',1,'Capturam similaridade semântica.'],
+['pln',2,'O reconhecimento de entidades nomeadas (NER) identifica e classifica menções a pessoas, organizações, locais etc.',1,'Ex.: "Receita Federal" → ORGANIZAÇÃO.'],
+['pln',2,'A representação one-hot captura a similaridade semântica entre palavras.',0,'Vetores one-hot são esparsos e ortogonais: não codificam similaridade.'],
+['pln',3,'Embeddings estáticos (como Word2Vec) dão um único vetor por palavra; modelos contextuais (como BERT) geram vetores que dependem do contexto.',1,'"banco" (assento) e "banco" (financeiro) têm vetores diferentes no BERT.'],
+['pln',3,'Na arquitetura transformer, a autoatenção permite que cada token pondere a relevância dos demais tokens da sequência.',1,'É o núcleo da arquitetura.'],
+['pln',3,'O BERT é um modelo apenas decodificador (decoder-only), treinado para prever o próximo token da esquerda para a direita.',0,'BERT é encoder bidirecional (treino por mascaramento). Decoder-only autorregressivo é a família GPT.'],
+['pln',3,'A ambiguidade lexical é resolvida apenas com dicionário, sendo o contexto irrelevante.',0,'O contexto é essencial, o que motiva os modelos contextuais.'],
+['pln',2,'A tradução automática e o resumo automático de textos são aplicações de PLN.',1,'Tarefas clássicas de geração/transformação de texto.'],
+['pln',3,'A etiquetagem morfossintática (POS tagging) atribui a cada palavra sua classe gramatical, como substantivo ou verbo.',1,'Ajuda em análise sintática e extração de informação.'],
+
+// ---- Mineração de texto
+['txt',1,'A mineração de texto extrai informações e padrões úteis de dados textuais, em geral não estruturados.',1,'Texto livre é dado não estruturado.'],
+['txt',1,'Textos livres são exemplos de dados estruturados, pois seguem um esquema fixo de linhas e colunas.',0,'Texto livre é não estruturado; tabelas relacionais é que são estruturadas.'],
+['txt',1,'O pré-processamento de textos pode incluir conversão para minúsculas, remoção de pontuação e de stopwords.',1,'Padroniza o texto antes da vetorização.'],
+['txt',1,'Em uma nuvem de palavras, o tamanho de cada palavra reflete sua frequência no texto.',1,'Visualização exploratória simples.'],
+['txt',2,'No modelo bag of words, o documento é representado pela contagem dos termos, ignorando a ordem em que aparecem.',1,'"cão morde homem" e "homem morde cão" ficam iguais.'],
+['txt',2,'O TF-IDF atribui maior peso a termos frequentes no documento e raros no conjunto de documentos.',1,'Destaca palavras que discriminam o documento.'],
+['txt',2,'No TF-IDF, um termo presente em praticamente todos os documentos recebe peso IDF alto.',0,'IDF baixo: o termo não ajuda a distinguir documentos.'],
+['txt',2,'A modelagem de tópicos (ex.: LDA) é uma técnica não supervisionada que descobre temas latentes em coleções de documentos.',1,'Agrupa palavras que co-ocorrem em "tópicos".'],
+['txt',3,'N-gramas preservam alguma informação de ordem local das palavras, ao contrário do bag of words com unigramas.',1,'Bigrama "não gostei" ≠ "gostei".'],
+['txt',3,'A similaridade do cosseno compara vetores pelo ângulo entre eles, sendo pouco sensível ao tamanho do documento.',1,'Mede a direção, não a magnitude.'],
+['txt',3,'A classificação de textos (ex.: spam × não spam) é uma tarefa de aprendizado não supervisionado.',0,'Usa exemplos rotulados: é supervisionada.'],
+['txt',3,'A matriz documento-termo é tipicamente densa, pois a maioria dos termos aparece em todos os documentos.',0,'É tipicamente esparsa: a maioria das células é zero.'],
+['txt',2,'Análise de sentimentos e extração de entidades são exemplos de tarefas de mineração de texto.',1,'Transformam texto bruto em informação estruturada.'],
+['txt',3,'Ao remover stopwords, nunca há perda de informação, mesmo em tarefas como detectar negação ("não gostei").',0,'Em alguns casos, remover "não" inverte o sentido. A escolha depende da tarefa.'],
+
+// ---- Visão computacional
+['vis',1,'A visão computacional permite que máquinas interpretem imagens e vídeos.',1,'Usa algoritmos de ML e deep learning para extrair significado visual.'],
+['vis',1,'Uma imagem digital pode ser representada como uma matriz de pixels.',1,'Cada pixel guarda intensidade (ou cores).'],
+['vis',1,'Uma imagem em tons de cinza possui três canais de cor (RGB).',0,'Cinza tem 1 canal; RGB tem 3.'],
+['vis',1,'O reconhecimento facial é uma aplicação da visão computacional.',1,'Também: OCR, diagnóstico por imagem, carros autônomos.'],
+['vis',2,'A classificação de imagens atribui um rótulo à imagem inteira; a detecção de objetos localiza e classifica vários objetos, geralmente com caixas delimitadoras.',1,'Classificar = "o quê?"; detectar = "o quê e onde?".'],
+['vis',2,'A segmentação semântica atribui uma classe a cada pixel da imagem.',1,'Granularidade em nível de pixel.'],
+['vis',2,'Em uma CNN, a camada de pooling aumenta a resolução espacial dos mapas de características.',0,'Pooling reduz a resolução (downsampling) e o custo computacional.'],
+['vis',2,'Nas CNNs, as primeiras camadas tendem a detectar padrões simples, como bordas, e as mais profundas, padrões mais complexos.',1,'Hierarquia: bordas → texturas → partes → objetos.'],
+['vis',2,'Visão computacional e processamento de imagens são sinônimos: ambos apenas melhoram a qualidade visual, sem interpretar o conteúdo.',0,'Processamento de imagens transforma a imagem; visão computacional interpreta (classifica, detecta, segmenta).'],
+['vis',3,'Data augmentation (rotação, espelhamento, recorte) amplia artificialmente o conjunto de treino e ajuda a reduzir o overfitting.',1,'Mais variedade sem coletar novas imagens.'],
+['vis',3,'No transfer learning, reaproveita-se uma rede pré-treinada e ajusta-se (fine-tuning) à nova tarefa, reduzindo a necessidade de dados.',1,'Características visuais genéricas são reaproveitadas.'],
+['vis',3,'O IoU (interseção sobre união) mede a sobreposição entre a caixa prevista e a real na avaliação de detecção de objetos.',1,'IoU = área da interseção ÷ área da união.'],
+['vis',3,'Em detecção de objetos, a supressão de não máximos (NMS) serve para aumentar o número de caixas sobrepostas para o mesmo objeto.',0,'NMS elimina caixas redundantes, mantendo a de maior confiança.'],
+['vis',3,'Vision transformers dividem a imagem em partes (patches) e aplicam atenção sobre elas.',1,'Levam a arquitetura transformer para imagens.'],
+
+// ---- IA generativa e LLM
+['gen',1,'A IA generativa cria conteúdo novo (texto, imagem, áudio) a partir de padrões aprendidos nos dados.',1,'Gera amostras que se assemelham aos dados de treino.'],
+['gen',1,'LLM significa modelo de linguagem de grande escala, treinado com enormes volumes de texto.',1,'Large Language Model.'],
+['gen',1,'Prompt é a instrução ou entrada fornecida ao modelo generativo.',1,'A qualidade do prompt influencia a qualidade da resposta.'],
+['gen',1,'Os LLMs garantem que suas respostas sejam sempre factualmente corretas.',0,'Podem errar e "alucinar". Revisão humana é necessária.'],
+['gen',2,'Alucinação é quando o modelo gera conteúdo plausível e coerente, porém falso ou sem fundamento.',1,'Fluência não significa veracidade.'],
+['gen',2,'Token é a unidade de texto processada pelo modelo; pode ser palavra, parte de palavra ou caractere.',1,'Limites e custos são medidos em tokens.'],
+['gen',2,'Uma temperatura mais alta torna as respostas do modelo mais determinísticas e repetíveis.',0,'Temperatura alta = mais aleatoriedade e diversidade; baixa = mais determinismo.'],
+['gen',2,'A janela de contexto limita a quantidade de tokens que o modelo considera em uma interação.',1,'Entrada + saída precisam caber nela.'],
+['gen',3,'Uma GAN é composta por um gerador e um discriminador que competem entre si durante o treinamento.',1,'Gerador cria falsificações; discriminador tenta detectá-las. Base dos deepfakes.'],
+['gen',3,'O fine-tuning altera os pesos do modelo com dados específicos; o prompt engineering, não.',1,'Prompt não muda pesos, só a entrada.'],
+['gen',3,'No few-shot prompting, os exemplos fornecidos no prompt exigem o retreinamento do modelo.',0,'Aprendizado em contexto: os exemplos orientam a resposta sem alterar pesos.'],
+['gen',3,'Modelos de difusão geram imagens partindo de ruído e removendo-o gradualmente.',1,'Processo de "desruído" guiado, muitas vezes por texto.'],
+['gen',3,'Treinar um modelo generativo com um volume enorme de textos é suficiente para eliminar seus vieses.',0,'Volume não corrige viés: o modelo reproduz os vieses e erros presentes nos dados.'],
+['gen',3,'O RLHF usa feedback humano para alinhar o comportamento do modelo às preferências das pessoas.',1,'Reforço com feedback humano, usado após o pré-treino.'],
+['gen',2,'Em decisões críticas, a responsabilidade final pode ser delegada integralmente ao sistema de IA, dispensando a supervisão humana.',0,'A supervisão e a responsabilização humanas são necessárias.'],
+
+// ---- RAG
+['rag',1,'O RAG combina a recuperação de informações em uma base externa com a geração de texto por um LLM.',1,'Retrieval-Augmented Generation.'],
+['rag',1,'Um dos objetivos do RAG é reduzir alucinações, fundamentando a resposta em documentos recuperados.',1,'A resposta se apoia em fontes consultáveis.'],
+['rag',1,'O RAG exige retreinar todo o LLM sempre que um novo documento é adicionado à base.',0,'Basta atualizar o índice/base; o modelo permanece o mesmo.'],
+['rag',1,'O RAG permite que o modelo use informações recentes ou privadas que não estavam em seu treinamento.',1,'O conhecimento vem da base consultada.'],
+['rag',2,'Embeddings vetoriais permitem busca semântica: textos com significado semelhante ficam próximos no espaço vetorial.',1,'Acha "carro" mesmo se a consulta disser "automóvel".'],
+['rag',2,'O chunking divide documentos em trechos antes da indexação, e o tamanho dos trechos influencia a qualidade da recuperação.',1,'Trechos grandes demais diluem o foco; pequenos demais perdem contexto.'],
+['rag',2,'Um banco de dados vetorial armazena embeddings e permite buscar por similaridade (vizinhos mais próximos).',1,'Ex.: FAISS, Milvus, pgvector.'],
+['rag',2,'No fluxo básico do RAG, o LLM gera a resposta e só depois a base é consultada para confirmá-la.',0,'Primeiro recupera, depois injeta os trechos no prompt para gerar.'],
+['rag',3,'A busca híbrida combina busca lexical (como BM25) com busca vetorial.',1,'Lexical acerta termos exatos; vetorial acerta o sentido.'],
+['rag',3,'O reranking reordena os trechos recuperados com um modelo mais preciso antes de enviá-los ao LLM.',1,'Melhora a precisão do contexto final.'],
+['rag',3,'Mesmo com RAG, o modelo pode ignorar ou distorcer o contexto recuperado; por isso é preciso avaliar a fidelidade da resposta às fontes.',1,'RAG reduz, mas não elimina, alucinações.'],
+['rag',3,'Com RAG, a janela de contexto deixa de ser relevante, pois toda a base é recuperada de uma vez.',0,'Os trechos recuperados ainda precisam caber na janela de contexto.'],
+['rag',3,'Para conhecimento que muda com frequência, o fine-tuning é sempre preferível ao RAG.',0,'RAG atualiza o conhecimento sem retreinar, o que é mais barato e rápido.'],
+['rag',2,'Citar os trechos recuperados na resposta ajuda a verificar a origem da informação.',1,'Dá rastreabilidade e facilita a auditoria.'],
+
+// ---- Ciência de dados
+['cd',1,'Dados estruturados organizam-se em linhas e colunas, como nas tabelas de bancos relacionais.',1,'Já os textos, imagens e áudios são não estruturados.'],
+['cd',1,'Dados abertos são dados disponibilizados para livre uso, reutilização e redistribuição.',1,'Ex.: Portal Brasileiro de Dados Abertos.'],
+['cd',1,'O CRISP-DM é um modelo de referência para projetos de mineração de dados, com fases como entendimento do negócio, preparação, modelagem, avaliação e implantação.',1,'Processo iterativo, começa pelo negócio.'],
+['cd',1,'Regressão prevê valores contínuos, enquanto a classificação prevê categorias.',1,'Preço da casa = regressão; spam/não spam = classificação.'],
+['cd',2,'Na CRISP-DM, a preparação dos dados costuma consumir grande parte do esforço do projeto.',1,'Limpeza, integração e transformação dominam o tempo.'],
+['cd',2,'Em dados muito desbalanceados, a acurácia pode enganar; precisão, revocação e F1 são mais informativas.',1,'Prever sempre a classe majoritária já dá acurácia alta.'],
+['cd',2,'A precisão (precision) é calculada por VP/(VP+FN).',0,'Isso é a revocação. Precisão = VP/(VP+FP).'],
+['cd',2,'O k-means é um algoritmo de agrupamento (clusterização) não supervisionado.',1,'Agrupa por proximidade, sem rótulos.'],
+['cd',2,'Normalização/padronização coloca variáveis em escalas comparáveis, o que importa para algoritmos baseados em distância, como k-NN e k-means.',1,'Sem isso, variáveis de escala grande dominam a distância.'],
+['cd',2,'Outliers devem ser sempre excluídos, sem investigação prévia.',0,'Podem ser erros, mas também fenômenos reais (ex.: fraude). Investigue antes.'],
+['cd',3,'Data leakage ocorre quando informação do teste (ou do futuro) vaza para o treino, inflando artificialmente o desempenho.',1,'Ex.: normalizar usando todo o conjunto antes de separar treino e teste.'],
+['cd',3,'Na validação cruzada k-fold, os dados são divididos em k partes e cada uma serve uma vez como conjunto de teste.',1,'Estimativa de desempenho mais estável.'],
+['cd',3,'Em regras de associação, o suporte mede a frequência com que os itens da regra aparecem juntos na base.',1,'Confiança = P(consequente | antecedente).'],
+['cd',3,'No k-means, o número de clusters k é definido automaticamente pelo algoritmo, sem escolha prévia.',0,'k é parâmetro de entrada (ex.: método do cotovelo, silhueta).'],
+['cd',3,'Na regressão linear, a variável dependente prevista é contínua.',1,'Estima valor numérico a partir de variáveis independentes.'],
+['cd',3,'A detecção de anomalias busca identificar observações que fogem do padrão esperado, como possíveis fraudes.',1,'Pode ser supervisionada ou não.'],
+
+// ---- Reforço de itens ERRADO (pegadinhas típicas de prova)
+['cd',1,'Dado e informação são sinônimos: não há diferença entre dado bruto e dado contextualizado.',0,'Dado é registro bruto; informação é o dado contextualizado e interpretado.'],
+['cd',2,'A regressão logística, apesar do nome, é usada principalmente para prever valores contínuos.',0,'É um classificador: estima probabilidades de classes.'],
+['cd',2,'Imputar valores ausentes com a média nunca altera a distribuição nem a variância da variável.',0,'Reduz a variância e pode distorcer relações.'],
+['cd',2,'A análise exploratória de dados deve ser feita apenas depois da avaliação do modelo.',0,'Vem antes: entende distribuições, outliers e relações para orientar a preparação.'],
+['cd',3,'Um modelo com 99% de acurácia em dados com 1% de fraudes é, necessariamente, bom para detectar fraudes.',0,'Prever "sem fraude" sempre já dá 99%. Veja precisão e revocação da classe rara.'],
+['cd',3,'A redução de dimensionalidade por PCA seleciona as variáveis originais mais importantes, sem criar novas variáveis.',0,'O PCA cria componentes (combinações lineares); não seleciona variáveis originais.'],
+['gen',1,'Modelos generativos só conseguem produzir texto; não geram imagens nem áudio.',0,'Há modelos para imagem, áudio, vídeo e código.'],
+['gen',2,'Uma janela de contexto maior elimina qualquer chance de alucinação.',0,'Mais contexto não garante veracidade.'],
+['gen',3,'Por padrão, um LLM consulta a internet em tempo real a cada resposta para verificar os fatos.',0,'Responde com o que aprendeu no treino; para consultar fontes precisa de ferramentas ou RAG.'],
+['rn',1,'Quanto mais camadas tiver uma rede neural, necessariamente melhor será seu desempenho.',0,'Mais camadas podem causar overfitting e exigem mais dados e custo.'],
+['rn',2,'A função ReLU retorna valores sempre entre 0 e 1, sendo a escolha própria para saídas de probabilidade.',0,'ReLU = max(0, x), sem limite superior. Sigmoide/softmax geram probabilidades.'],
+['rn',3,'No treinamento por mini-lotes (mini-batch), o conjunto de dados inteiro é usado em cada atualização de pesos.',0,'Usa subconjuntos; usar tudo é o gradiente descendente em lote (batch).'],
+['rag',1,'No RAG, o LLM é substituído pelo mecanismo de busca, que passa a gerar o texto da resposta.',0,'O LLM continua gerando a resposta; a busca fornece o contexto.'],
+['rag',2,'Na busca vetorial do RAG, a pergunta é comparada aos documentos letra por letra, exigindo correspondência exata de palavras.',0,'Compara significado via embeddings, não correspondência exata.'],
+['rag',3,'O RAG impede que o modelo revele dados sensíveis, dispensando o controle de acesso sobre a base.',0,'O controle de acesso é necessário: o modelo pode expor o que for recuperado.'],
+['vis',1,'Para a visão computacional, um vídeo é sempre tratado como um único quadro estático.',0,'Vídeo é sequência de quadros (frames), com informação temporal.'],
+['vis',3,'Redes totalmente conectadas são preferíveis às CNNs para imagens grandes, pois têm menos parâmetros.',0,'As CNNs compartilham pesos e têm bem menos parâmetros.'],
+['pln',2,'A lematização gera sempre radicais que não são palavras válidas.',0,'Lematização retorna o lema (forma de dicionário); quem gera radicais é o stemming.'],
+['pln',3,'Um modelo de linguagem treinado apenas com textos em inglês traduz bem qualquer idioma, mesmo sem dados nele.',0,'O desempenho depende da cobertura do idioma no treino.'],
+['txt',1,'A mineração de texto trabalha somente com dados numéricos de tabelas.',0,'Trabalha com texto livre, convertido em representações numéricas.'],
+['fund',1,'Classificar e-mails em "spam" ou "não spam" é um problema de regressão.',0,'Categorias = classificação.'],
+['fund',2,'Underfitting ocorre quando o modelo é complexo demais e memoriza o ruído do treino.',0,'Isso é overfitting. Underfitting: modelo simples demais, não captura o padrão.'],
+
+// ---- Fáceis de consolidação (degrau usado depois de um erro). 6º campo = assunto
+['fund',1,'Um modelo que acerta quase tudo no treino, mas erra muito em dados novos, sofre de underfitting.',0,'Isso é overfitting: decorou o treino e não generaliza.','ajuste'],
+['fund',1,'Um modelo simples demais, que vai mal até nos dados de treino, sofre de underfitting.',1,'Underfitting = não aprendeu nem o básico do padrão.','ajuste'],
+['fund',1,'Um sistema de IA é sempre neutro, porque decide com base em cálculos matemáticos.',0,'O cálculo aprende com dados, e dados podem carregar preconceitos.','etica'],
+['fund',1,'Explicar de forma compreensível como uma IA chegou a uma decisão favorece a transparência.',1,'Quem entende a decisão consegue contestá-la.','etica'],
+['rn',1,'A função de ativação define a saída do neurônio a partir da soma ponderada de suas entradas.',1,'Soma ponderada → ativação → saída.','ativ'],
+['rn',1,'Para a entrada −3, a função de ativação ReLU retorna −3.',0,'ReLU zera os negativos: max(0, −3) = 0.','ativ'],
+['rn',1,'As redes convolucionais (CNN) são muito usadas em reconhecimento de imagens.',1,'CNN → pense primeiro em imagem.','cnn'],
+['rn',1,'Em uma CNN, os filtros são sempre definidos manualmente e não mudam durante o treinamento.',0,'Os filtros são pesos: a rede os aprende no treino.','cnn'],
+['rn',1,'GPT e BERT são modelos baseados na arquitetura transformer.',1,'O "T" das duas siglas é de Transformer.','atencao'],
+['rn',1,'Durante o treinamento, um transformer precisa ler as palavras uma a uma, em ordem, como uma rede recorrente.',0,'Com a atenção, ele processa a sequência em paralelo.','atencao'],
+['pln',1,'Embedding é a representação de uma palavra ou texto por um vetor de números.',1,'Texto vira números que guardam significado.','emb'],
+['pln',1,'Em um bom espaço de embeddings, "gato" fica mais perto de "imposto" do que de "cachorro".',0,'Significados parecidos ficam próximos: gato ≈ cachorro.','emb'],
+['txt',1,'O bag of words preserva a ordem das palavras do documento.',0,'É um "saco" de palavras: conta os termos e perde a ordem.','vet'],
+['txt',1,'Para que algoritmos processem textos, é comum convertê-los em números, como contagens de palavras.',1,'Essa conversão se chama vetorização.','vet'],
+['vis',1,'A detecção de objetos indica onde cada objeto está na imagem.',1,'Detecção = o quê + onde.','vistarefa'],
+['vis',1,'Dizer se uma foto, como um todo, mostra um gato ou um cachorro é uma tarefa de segmentação semântica.',0,'Um rótulo para a imagem inteira = classificação. Segmentação rotula cada pixel.','vistarefa'],
+['vis',1,'Espelhar e girar as fotos de treino é uma forma de data augmentation.',1,'Cria variações a partir das imagens que já existem.','poucos'],
+['vis',1,'No transfer learning, a rede é sempre treinada do zero.',0,'Parte-se de uma rede já treinada em outra tarefa.','poucos'],
+['gen',1,'Escrever um prompt melhor altera os pesos do modelo.',0,'O prompt muda só a entrada; os pesos continuam iguais.','prompt'],
+['gen',1,'Um LLM sempre lê o texto em palavras inteiras, nunca em partes menores.',0,'Ele lê tokens, que podem ser pedaços de palavras.','llm'],
+['gen',1,'Se a resposta de um LLM está bem escrita, então ela é verdadeira.',0,'Texto fluente pode ser alucinação. Confira a fonte.','aluc'],
+['rag',1,'No RAG, a etapa de recuperação seleciona os trechos mais relevantes para a pergunta.',1,'Só o que importa vai para o prompt.','rec'],
+['rag',1,'No RAG, todos os documentos da base são enviados ao LLM a cada pergunta.',0,'Vão apenas os trechos mais relevantes.','rec'],
+['rag',1,'Com o RAG, as respostas do modelo nunca contêm erros.',0,'O RAG reduz erros, mas não os elimina.','conf'],
+['cd',1,'A primeira fase do CRISP-DM é a modelagem.',0,'A primeira é o entendimento do negócio.','crisp'],
+['cd',1,'Acurácia é a proporção de acertos sobre o total de previsões.',1,'Acertos ÷ total.','metricas'],
+['cd',1,'Falso positivo é o caso positivo que o modelo deixou de apontar.',0,'Isso é falso negativo. Falso positivo = alarme falso.','metricas'],
+['cd',1,'A clusterização reúne em um mesmo grupo os elementos semelhantes entre si.',1,'Parecidos juntos, diferentes separados.','cluster'],
+['cd',1,'Para agrupar clientes com k-means, é preciso saber antes a que grupo cada cliente pertence.',0,'Não há rótulos: o algoritmo é que forma os grupos.','cluster'],
+['cd',1,'Outlier é um valor que se distancia muito dos demais.',1,'Ex.: uma nota de R$ 1 milhão entre notas de R$ 100.','prep'],
+['cd',1,'O pré-processamento dos dados é feito depois que o modelo já foi treinado.',0,'"Pré" = antes: limpa e transforma os dados para o treino.','prep'],
+['cd',1,'O ideal é avaliar o modelo com os mesmos dados usados para treiná-lo.',0,'Avalie com dados que ele nunca viu; senão, mede só memorização.','valid'],
+['cd',1,'Separar dados de treino e de teste ajuda a estimar o desempenho do modelo em dados novos.',1,'O teste simula o "mundo real".','valid'],
+['cd',1,'Descobrir que quem compra pão costuma comprar manteiga é um exemplo de regra de associação.',1,'Análise de cesta de compras: {pão} → {manteiga}.','assoc'],
+['cd',1,'Regras de associação servem para prever valores numéricos contínuos, como o preço de um imóvel.',0,'Prever número é regressão. Associação acha itens que ocorrem juntos.','assoc'],
+];
+/* ASSUNTOS: etiqueta mais fina que o tema. É por ela que o sistema acha "uma fácil do mesmo assunto". */
+const CONC={
+  conceito:'O que é (e não é) IA', tipos:'Tipos de aprendizado', ajuste:'Overfitting × underfitting', etica:'Ética, viés e transparência',
+  classreg:'Classificação × regressão', rnbase:'Estrutura das redes neurais', treino:'Como a rede aprende', ativ:'Funções de ativação',
+  cnn:'Redes convolucionais (CNN)', atencao:'Transformers e atenção', tarefas:'Tarefas de PLN', preproc:'Pré-processamento de texto',
+  emb:'Embeddings e similaridade', mintexto:'Objetivo da mineração de texto', vet:'Bag of words e TF-IDF', dados:'Dados e informação',
+  visbase:'O que é visão computacional', imagem:'Representação de imagens', vistarefa:'Classificar, detectar, segmentar', poucos:'Augmentation e transfer learning',
+  gen:'Modelos generativos', llm:'Como o LLM funciona', prompt:'Prompt × fine-tuning', aluc:'Alucinação',
+  fluxo:'Fluxo do RAG', atual:'Atualização do conhecimento no RAG', rec:'Recuperação de trechos', conf:'Confiabilidade do RAG',
+  crisp:'CRISP-DM', metricas:'Métricas de desempenho', cluster:'Clusterização', prep:'Preparação de dados e outliers',
+  valid:'Treino, teste e validação', assoc:'Regras de associação'
+};
+// Assunto das questões sem 6º campo, na ordem em que aparecem em cada tema
+const TAGS={
+  fund:'conceito tipos tipos conceito tipos conceito conceito tipos ajuste ajuste tipos etica conceito etica classreg ajuste',
+  rn:'rnbase rnbase treino treino ativ treino cnn treino atencao atencao treino ajuste treino rnbase ativ rnbase ativ treino',
+  pln:'tarefas preproc preproc tarefas preproc emb tarefas emb emb atencao atencao emb tarefas tarefas preproc tarefas',
+  txt:'mintexto dados preproc mintexto vet vet vet mintexto vet emb tipos vet tarefas preproc mintexto',
+  vis:'visbase imagem imagem visbase vistarefa vistarefa cnn cnn visbase poucos poucos vistarefa vistarefa atencao imagem cnn',
+  gen:'gen llm prompt aluc aluc llm llm llm gen prompt prompt gen etica llm etica gen aluc llm',
+  rag:'fluxo conf atual atual emb rec emb fluxo rec rec conf rec atual conf fluxo emb conf',
+  cd:'dados dados crisp classreg crisp metricas metricas cluster prep prep valid valid assoc cluster classreg prep dados classreg prep crisp metricas prep'
+};
+for(const t in TAGS)TAGS[t]=TAGS[t].split(' ');
+// IDs estáveis: tema + posição dentro do tema (novas questões entram sempre no fim da lista, para não perder progresso)
+const _c={};
+const QS=RAW.map(r=>{_c[r[0]]=(_c[r[0]]||0)+1;return{id:r[0]+'-'+_c[r[0]],t:r[0],c:r[5]||TAGS[r[0]][_c[r[0]]-1],l:r[1],q:r[2],a:!!r[3],e:r[4]}});
+const QMAP=Object.fromEntries(QS.map(q=>[q.id,q]));
+const DEFAULT_NB={id:'default',name:'Caderno padrão — IA, PLN, RAG e Visão',builtin:true};
+
+/* ============ ESTADO + PERSISTÊNCIA (localStorage) ============ */
+const KEY='treinoCE_ia_v1';
+let mem=null;
+function store(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){mem=JSON.stringify(S);}}
+function fresh(){return{stats:{},favs:[],notebooks:[],due:{},
+  sess:{nb:'default',focus:false,next:1,cur:null,ans:null,why:'',msg:'',kind:'cycle',rec:null,n:0},view:'study',viewNb:null}}
+function normalize(o){
+  const f=fresh(),r={...f,...o,due:{...(o.due||{})},sess:{...f.sess,...(o.sess||{})}};
+  if(r.sess.rec&&!QMAP[r.sess.rec.id])r.sess.rec=null;
+  return r;
+}
+function load(){
+  let raw=null;
+  try{raw=localStorage.getItem(KEY);}catch(e){raw=mem;}
+  if(!raw)return fresh();
+  try{return normalize(JSON.parse(raw));}catch(e){return fresh();}
+}
+let S=load();
+S.view='study';
+
+/* ============ CADERNOS ============ */
+function allNotebooks(){
+  const list=[{...DEFAULT_NB,qids:QS.map(q=>q.id)}];
+  list.push({id:'favs',name:'★ Minhas favoritas (automático)',virtual:true,qids:S.favs.filter(i=>QMAP[i])});
+  S.notebooks.forEach(n=>list.push({...n,qids:n.qids.filter(i=>QMAP[i])}));
+  return list;
+}
+function getNb(id){return allNotebooks().find(n=>n.id===id)||allNotebooks()[0];}
+const isFav=id=>S.favs.includes(id);
+function toggleFav(id){
+  if(isFav(id)){S.favs=S.favs.filter(x=>x!==id);if(!wrongNow(id))delete S.due[id];}
+  else{S.favs=[...S.favs,id];if(!S.due[id])S.due[id]=S.sess.n+REV_FAV;} // favoritar também agenda uma revisão
+  store();
+}
+const wrongNow=id=>{const s=S.stats[id];return !!s&&s.last===0;};
+
+/* ============ MOTOR DE SELEÇÃO DA PRÓXIMA QUESTÃO ============
+   Ordem de prioridade:
+   1) TRILHA DO ERRO AO ACERTO (sess.rec), aberta a cada erro:
+        correção → FÁCIL do mesmo assunto → (MÉDIA, se a errada era difícil) → REFAZER a que errou.
+        2 tropeços na trilha: ela é pausada, a questão volta mais tarde e o nível recomeça no Fácil.
+   2) REVISÃO AGENDADA (S.due): questões superadas, pausadas ou favoritadas, algumas respostas depois.
+   3) CICLO Fácil → Médio → Difícil, com sorteio ponderado por erros, favoritas e assuntos fracos. */
+const REV_OK=8,REV_PAUSE=6,REV_FAV=6,MAX_FAILS=2; // em número de respostas
+
+function candidates(r,lv){
+  const free=QS.filter(q=>q.l===lv&&!r.used.includes(q.id));
+  const same=free.filter(q=>q.c===r.c);
+  if(same.length||lv!==1)return same;
+  const topic=free.filter(q=>q.t===QMAP[r.id].t);   // sem fácil do assunto: usa o tema
+  return topic.length?topic:free;
+}
+function startTrail(q){
+  const r={id:q.id,c:q.c,step:'easy',fails:0,used:[q.id],mid:false,back:S.sess.kind==='review'?S.sess.next:(q.l%3)+1};
+  r.mid=q.l===3&&candidates(r,2).length>0;
+  delete S.due[q.id];S.sess.rec=r;
+  return 'Leia a correção. Agora vem uma fácil de "'+CONC[q.c]+'" para firmar a base e, depois, você refaz esta questão.';
+}
+function advanceTrail(q,ok){
+  const r=S.sess.rec,n=S.sess.n;
+  if(!r.used.includes(q.id))r.used.push(q.id);
+  if(ok){
+    if(r.step==='retry'){
+      S.due[r.id]=n+REV_OK;S.sess.next=r.back;S.sess.rec=null;
+      return 'Do erro ao acerto: "'+CONC[r.c]+'" reforçado! Esta questão reaparece mais adiante para confirmar.';
+    }
+    delete S.due[q.id];
+    r.mid=QMAP[r.id].l===3&&(r.step==='mid'||candidates(r,2).length>0);
+    r.step=r.step==='easy'&&r.mid?'mid':'retry';
+    return r.step==='mid'?'Base firme. Agora uma média do mesmo assunto.':'Boa! Agora refaça a questão que você errou.';
+  }
+  r.fails++;
+  if(q.id!==r.id)S.due[q.id]=n+REV_PAUSE+1;
+  if(r.fails>=MAX_FAILS){
+    S.due[r.id]=n+REV_PAUSE;S.sess.next=1;S.sess.rec=null;
+    return 'Vamos dar um respiro neste assunto. Ele volta daqui a algumas questões, e o nível recomeça no Fácil.';
+  }
+  r.step='easy';
+  return 'Sem problema: leia a correção e tente outra fácil do mesmo assunto.';
+}
+function leaveTrail(){ // troca de caderno/filtro no meio da trilha: não perde o erro
+  if(S.sess.rec){S.due[S.sess.rec.id]=S.sess.n+2;S.sess.rec=null;}
+  S.sess.cur=null;S.sess.ans=null;
+}
+function pickTrail(){
+  const r=S.sess.rec;S.sess.kind='trail';
+  if(r.step==='retry'){S.sess.why='Hora de virar o jogo: refaça a questão que você errou.';return QMAP[r.id];}
+  const seen=q=>S.stats[q.id]?S.stats[q.id].lastAt+1:0; // prefere inéditas; depois, as vistas há mais tempo
+  const list=candidates(r,r.step==='mid'?2:1),min=Math.min(...list.map(seen));
+  const best=list.filter(q=>seen(q)===min),pick=best[Math.floor(Math.random()*best.length)];
+  S.sess.why=(r.step==='mid'?'Degrau médio':'Degrau fácil')+(pick.c===r.c?' do mesmo assunto da questão que você errou.':' do mesmo tema da questão que você errou.');
+  return pick;
+}
+function boosts(){ // peso por assunto: erros e favoritas aumentam
+  const b={};
+  for(const c in CONC){
+    let tries=0,wrong=0,fav=0;
+    QS.filter(q=>q.c===c).forEach(q=>{
+      const s=S.stats[q.id];
+      if(s){tries+=s.right+s.wrong;wrong+=s.wrong;}
+      if(isFav(q.id))fav++;
+    });
+    b[c]=1+3*(wrong+1.5*fav)/(tries+fav+2);
+  }
+  return b;
+}
+function pickNext(){
+  if(S.sess.rec)return pickTrail();
+  const nb=getNb(S.sess.nb),cur=S.sess.cur;
+  let pool=nb.qids.map(i=>QMAP[i]);
+  let note='';
+  if(S.sess.focus){
+    const f=pool.filter(q=>isFav(q.id)||wrongNow(q.id)||S.due[q.id]);
+    if(f.some(q=>q.id!==cur))pool=f;else note='Sem outros erros ou favoritas neste caderno — sorteando do caderno todo. ';
+  }
+  if(!pool.length)return null;
+  const late=pool.filter(q=>S.due[q.id]<=S.sess.n&&q.id!==cur).sort((a,b)=>S.due[a.id]-S.due[b.id]);
+  if(late.length){
+    const s=S.stats[late[0].id];
+    S.sess.kind='review';
+    S.sess.why=s&&s.last===0?'Revisão: esta ficou pendente. Vamos tentar de novo.'
+      :s&&s.wrong?'Revisão: você já virou esta de erro para acerto. Confirme que fixou.'
+      :'Revisão: você favoritou esta questão (difícil para você).';
+    return late[0];
+  }
+  S.sess.kind='cycle';
+  const tb=boosts();
+  const weight=q=>{
+    const s=S.stats[q.id];let w;
+    if(!s)w=3;
+    else{
+      w=1;
+      if(s.last===0)w+=6+Math.min(s.wrong,3);
+      if(S.sess.n-s.lastAt<4)w*=0.05;
+      if(s.streak>=2)w*=0.3;else if(s.last===1)w*=0.6;
+    }
+    if(isFav(q.id))w+=5;
+    return w*tb[q.c];
+  };
+  const order=[S.sess.next,(S.sess.next%3)+1,((S.sess.next+1)%3)+1];
+  let cand=[];
+  for(const lv of order){cand=pool.filter(q=>q.l===lv&&q.id!==cur);if(cand.length)break;}
+  if(!cand.length)cand=pool;
+  const ws=cand.map(weight);let r=Math.random()*ws.reduce((a,b)=>a+b,0),pick=cand[0];
+  for(let i=0;i<cand.length;i++){r-=ws[i];if(r<=0){pick=cand[i];break;}}
+  const s=S.stats[pick.id];let why;
+  if(s&&s.last===0)why='Você errou esta questão antes — voltou para reforço.';
+  else if(isFav(pick.id))why='Você favoritou esta questão (difícil para você).';
+  else if(!s&&tb[pick.c]>1.6)why='Questão nova de um assunto em que você tem mais dificuldade.';
+  else if(!s)why='Questão nova.';
+  else why='Revisão.';
+  S.sess.why=note+why;
+  return pick;
+}
+function nextQuestion(){
+  const q=pickNext();
+  S.sess.cur=q?q.id:null;S.sess.ans=null;
+  store();render();
+}
+function answer(choice){
+  const q=QMAP[S.sess.cur];if(!q||S.sess.ans!==null)return;
+  const ok=choice===q.a;
+  const s=S.stats[q.id]||{right:0,wrong:0,last:null,lastAt:0,streak:0};
+  if(ok){s.right++;s.last=1;s.streak++;}else{s.wrong++;s.last=0;s.streak=0;}
+  s.lastAt=S.sess.n;S.stats[q.id]=s;
+  S.sess.n++;
+  if(S.sess.rec)S.sess.msg=advanceTrail(q,ok);
+  else if(!ok)S.sess.msg=startTrail(q);
+  else{
+    delete S.due[q.id];
+    if(S.sess.kind!=='review')S.sess.next=(q.l%3)+1;
+    S.sess.msg=S.sess.kind==='review'?'Revisão confirmada. De volta à progressão.':'';
+  }
+  S.sess.ans={choice,ok};
+  store();render();
+}
+
+/* ============ UI ============ */
+function h(tag,props,...kids){
+  const e=document.createElement(tag);
+  for(const[k,v]of Object.entries(props||{})){
+    if(k==='class')e.className=v;
+    else if(k.startsWith('on'))e.addEventListener(k.slice(2),v);
+    else if(k==='disabled'||k==='checked'||k==='value'||k==='selected')e[k]=v;
+    else e.setAttribute(k,v);
+  }
+  for(const c of kids.flat()){if(c==null||c===false)continue;e.append(c.nodeType?c:document.createTextNode(c));}
+  return e;
+}
+const $app=document.getElementById('app');
+function go(v,nb){S.view=v;S.viewNb=nb||null;render();window.scrollTo(0,0);}
+
+function renderNav(){
+  const nav=document.getElementById('nav');nav.textContent='';
+  [['study','Estudar'],['nbs','Cadernos'],['prog','Progresso']].forEach(([k,t])=>{
+    nav.append(h('button',{class:(S.view===k||(k==='nbs'&&S.view==='nbview'))?'on':'',onclick:()=>go(k)},t));
+  });
+}
+function render(){
+  renderNav();$app.textContent='';
+  if(S.view==='study')viewStudy();
+  else if(S.view==='nbs')viewNbs();
+  else if(S.view==='nbview')viewNbDetail();
+  else viewProg();
+}
+function starBtn(id,after){
+  return h('button',{class:'star'+(isFav(id)?' on':''),title:'Favoritar (questão difícil para mim)',
+    'aria-label':'Favoritar',onclick:()=>{toggleFav(id);after?after():render();}},isFav(id)?'★':'☆');
+}
+
+function viewStudy(){
+  const nbs=allNotebooks();
+  const sel=h('select',{onchange:e=>{leaveTrail();S.sess.nb=e.target.value;store();render();}},
+    nbs.map(n=>h('option',{value:n.id,selected:n.id===S.sess.nb},n.name+' ('+n.qids.length+')')));
+  const focus=h('input',{type:'checkbox',checked:S.sess.focus,onchange:e=>{leaveTrail();S.sess.focus=e.target.checked;store();render();}});
+  $app.append(h('div',{class:'card'},
+    h('div',{class:'row spread'},sel,h('label',{class:'chk'},focus,'Só erros e favoritas'))));
+
+  if(!getNb(S.sess.nb).qids.length){
+    $app.append(h('div',{class:'card empty'},'Este caderno está vazio. Favorite questões para preenchê-lo.'));return;
+  }
+  if(!S.sess.cur||!QMAP[S.sess.cur]){nextQuestion();return;}
+  const q=QMAP[S.sess.cur],ans=S.sess.ans;
+  const r=S.sess.rec,nextLv=ans?S.sess.next:q.l;
+  if(r){
+    const st=[['x','✘ Errou'],['easy','Fácil']];if(r.mid)st.push(['mid','Médio']);st.push(['retry','Refazer a errada']);
+    const at=st.findIndex(x=>x[0]===r.step);
+    $app.append(h('div',{class:'small muted',style:'margin-bottom:6px'},'Trilha do erro ao acerto · ',h('b',{},CONC[r.c])),
+      h('div',{class:'steps'},st.map((x,i)=>h('div',{class:i===at?'cur':i===0?'miss':i<at?'done':''},(i===at&&ans?'Próxima: ':'')+x[1]))));
+  }else $app.append(h('div',{class:'steps'},[1,2,3].map(l=>h('div',{class:l===nextLv?'cur':''},(l!==nextLv?'':ans?'Próxima: ':'Agora: ')+LV[l]))));
+
+  const card=h('div',{class:'card'});
+  card.append(h('div',{class:'row spread'},
+    h('div',{class:'row'},h('span',{class:'chip'},TOPICS[q.t]+' · '+CONC[q.c]),h('span',{class:'chip lv'+q.l},LV[q.l])),
+    starBtn(q.id)));
+  card.append(h('p',{class:'stmt'},q.q));
+  const mk=(val,label)=>h('button',{class:'big'+(ans&&ans.choice===val?' sel':''),disabled:!!ans,onclick:()=>answer(val)},label);
+  card.append(h('div',{class:'btns'},mk(true,'CERTO'),mk(false,'ERRADO')));
+  if(ans){
+    card.append(h('div',{class:'fb '+(ans.ok?'ok':'bad')},
+      h('b',{class:'t'},ans.ok?'✔ Correto! O item está '+(q.a?'CERTO.':'ERRADO.')
+        :'✘ Você marcou '+(ans.choice?'CERTO':'ERRADO')+', mas o item está '+(q.a?'CERTO.':'ERRADO.')),
+      ans.ok?null:h('b',{},'Correção: '),q.e));
+    if(S.sess.msg)card.append(h('div',{class:'next'},S.sess.msg));
+    const label=!r?'Próxima':r.step==='retry'?'Refazer a que errei':r.step==='mid'?'Subir para uma média':'Praticar uma fácil deste assunto';
+    card.append(h('div',{class:'row',style:'margin-top:14px'},
+      h('button',{class:'pri',onclick:nextQuestion},label+' ▶ (Enter)'),
+      h('span',{class:'small muted'},'F = favoritar')));
+  }else{
+    card.append(h('div',{class:'why'},S.sess.why));
+    card.append(h('div',{class:'small muted',style:'margin-top:8px'},'Atalhos: C = Certo · E = Errado · F = favoritar'));
+  }
+  $app.append(card);
+}
+
+function nbStats(qids){
+  let r=0,w=0,seen=0;
+  qids.forEach(i=>{const s=S.stats[i];if(s){seen++;r+=s.right;w+=s.wrong;}});
+  return{r,w,seen,acc:r+w?Math.round(100*r/(r+w)):null};
+}
+function viewNbs(){
+  const nameIn=h('input',{type:'text',placeholder:'Nome do novo caderno',value:'Favoritas — '+new Date().toLocaleDateString('pt-BR')});
+  const create=(qids,label)=>{
+    if(!qids.length){alert('Não há questões para '+label+' ainda.');return;}
+    const name=(nameIn.value||'').trim()||('Caderno '+(S.notebooks.length+1));
+    S.notebooks.push({id:'nb'+Date.now(),name,qids:[...qids]});
+    store();render();
+  };
+  $app.append(h('div',{class:'card'},
+    h('h2',{},'Criar caderno'),
+    h('div',{class:'row'},nameIn),
+    h('div',{class:'row',style:'margin-top:10px'},
+      h('button',{class:'pri',onclick:()=>create(S.favs.filter(i=>QMAP[i]),'as favoritas')},'☆ Criar com minhas favoritas ('+S.favs.length+')'),
+      h('button',{class:'sec',onclick:()=>create(QS.filter(q=>wrongNow(q.id)).map(q=>q.id),'os erros')},'Criar com meus erros atuais ('+QS.filter(q=>wrongNow(q.id)).length+')')),
+    h('p',{class:'small muted'},'O caderno é uma cópia das favoritas de agora. Para ter sempre as favoritas atualizadas, use "★ Minhas favoritas (automático)".')));
+  allNotebooks().forEach(n=>{
+    const st=nbStats(n.qids);
+    $app.append(h('div',{class:'card'},
+      h('div',{class:'row spread'},
+        h('div',{},h('b',{},n.name),h('div',{class:'small muted'},n.qids.length+' questões · '+st.seen+' respondidas'+(st.acc!==null?' · '+st.acc+'% de acerto':''))),
+        h('div',{class:'row'},
+          h('button',{class:'pri',disabled:!n.qids.length,onclick:()=>{leaveTrail();S.sess.nb=n.id;store();go('study');}},'Estudar'),
+          h('button',{class:'sec',onclick:()=>go('nbview',n.id)},'Ver questões'),
+          (!n.builtin&&!n.virtual)&&h('button',{class:'sec danger',onclick:()=>{
+            if(confirm('Excluir o caderno "'+n.name+'"? (O progresso das questões é mantido.)')){
+              S.notebooks=S.notebooks.filter(x=>x.id!==n.id);
+              if(S.sess.nb===n.id){leaveTrail();S.sess.nb='default';}
+              store();render();}}},'Excluir')))));
+  });
+}
+function viewNbDetail(){
+  const n=getNb(S.viewNb);
+  $app.append(h('div',{class:'row spread',style:'margin-bottom:12px'},
+    h('button',{class:'sec',onclick:()=>go('nbs')},'◀ Cadernos'),h('b',{},n.name)));
+  const card=h('div',{class:'card'});
+  if(!n.qids.length)card.append(h('div',{class:'empty'},'Nenhuma questão aqui ainda.'));
+  n.qids.forEach(id=>{
+    const q=QMAP[id],s=S.stats[id];
+    const status=!s?'não respondida':(s.last===1?'acertou':'errou')+' (✔'+s.right+' ✘'+s.wrong+')';
+    card.append(h('div',{class:'qi'},
+      starBtn(id,render),
+      h('div',{style:'flex:1'},
+        h('div',{class:'row'},h('span',{class:'chip'},TOPICS[q.t]),h('span',{class:'chip lv'+q.l},LV[q.l]),h('span',{class:'small muted'},status)),
+        h('p',{},q.q),
+        h('p',{class:'small muted'},'Gabarito: '+(q.a?'CERTO':'ERRADO')+' — '+q.e)),
+      (!n.builtin&&!n.virtual)&&h('button',{class:'sec danger',title:'Remover do caderno',onclick:()=>{
+        const nb=S.notebooks.find(x=>x.id===n.id);nb.qids=nb.qids.filter(x=>x!==id);store();render();}},'✕')));
+  });
+  $app.append(card);
+}
+
+function viewProg(){
+  const all=nbStats(QS.map(q=>q.id));
+  $app.append(h('div',{class:'card'},h('h2',{},'Seu progresso'),
+    h('div',{class:'grid'},
+      kpi(all.r+all.w,'respostas'),kpi(all.seen+'/'+QS.length,'questões vistas'),
+      kpi(all.acc===null?'—':all.acc+'%','acerto geral'),kpi(S.favs.length,'favoritas'),
+      kpi(QS.filter(q=>wrongNow(q.id)).length,'erros a revisar'),
+      kpi(QS.filter(q=>{const s=S.stats[q.id];return s&&s.wrong&&s.last===1;}).length,'do erro ao acerto'))));
+  const weak=Object.keys(CONC).map(c=>[c,QS.filter(q=>q.c===c&&wrongNow(q.id)).length]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]);
+  if(weak.length)$app.append(h('div',{class:'card'},h('h2',{},'Assuntos a consolidar'),
+    h('div',{class:'row'},weak.map(([c,k])=>h('span',{class:'chip'},CONC[c]+' · '+k+(k>1?' erros':' erro'))))));
+  const tc=h('div',{class:'card'},h('h2',{},'Por tema'));
+  for(const t in TOPICS){
+    const ids=QS.filter(q=>q.t===t).map(q=>q.id),st=nbStats(ids);
+    const f=ids.filter(isFav).length;
+    tc.append(h('div',{style:'margin-bottom:12px'},
+      h('div',{class:'row spread small'},h('span',{},TOPICS[t]),h('span',{class:'muted'},(st.acc===null?'sem dados':st.acc+'% de acerto')+' · '+st.seen+'/'+ids.length+(f?' · ★'+f:''))),
+      h('div',{class:'bar'},h('i',{style:'width:'+(st.acc||0)+'%'}))));
+  }
+  $app.append(tc);
+  const lc=h('div',{class:'card'},h('h2',{},'Por nível'));
+  [1,2,3].forEach(l=>{
+    const st=nbStats(QS.filter(q=>q.l===l).map(q=>q.id));
+    lc.append(h('div',{style:'margin-bottom:10px'},
+      h('div',{class:'row spread small'},h('span',{class:'lv'+l},LV[l]),h('span',{class:'muted'},st.acc===null?'sem dados':st.acc+'% de acerto')),
+      h('div',{class:'bar'},h('i',{style:'width:'+(st.acc||0)+'%'}))));
+  });
+  $app.append(lc);
+  const file=h('input',{type:'file',accept:'application/json',style:'display:none',onchange:e=>{
+    const f=e.target.files[0];if(!f)return;
+    f.text().then(t=>{
+      try{const o=JSON.parse(t);if(!o||typeof o!=='object'||!o.stats||!Array.isArray(o.favs))throw 0;
+        S={...normalize(o),view:'prog'};store();render();alert('Progresso importado.');}
+      catch(_){alert('Arquivo inválido.');}
+    });}});
+  $app.append(h('div',{class:'card'},h('h2',{},'Dados'),
+    h('p',{class:'small muted'},'Tudo fica salvo neste navegador/dispositivo (localStorage). Exporte um backup para levar o progresso a outro dispositivo.'),
+    h('div',{class:'row'},
+      h('button',{class:'sec',onclick:()=>{
+        const a=h('a',{href:URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:'application/json'})),download:'progresso-treino-ia.json'});
+        document.body.append(a);a.click();a.remove();}},'Exportar backup'),
+      h('button',{class:'sec',onclick:()=>file.click()},'Importar backup'),file,
+      h('button',{class:'sec danger',onclick:()=>{
+        if(confirm('Apagar TODO o progresso, favoritas e cadernos criados? Não pode ser desfeito.')){S=fresh();store();render();}}},'Zerar tudo'))));
+}
+function kpi(v,l){return h('div',{class:'kpi'},h('b',{},String(v)),h('span',{},l));}
+
+document.addEventListener('keydown',e=>{
+  if(S.view!=='study'||e.ctrlKey||e.metaKey||e.altKey)return;
+  if(/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))return;
+  const k=e.key.toLowerCase();
+  if(!S.sess.cur)return;
+  if(!S.sess.ans){if(k==='c')answer(true);else if(k==='e')answer(false);}
+  else if(k==='enter'){e.preventDefault();nextQuestion();}
+  if(k==='f'){toggleFav(S.sess.cur);render();}
+});
+render();
+</script>
+</body>
+</html>
