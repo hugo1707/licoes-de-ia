@@ -368,7 +368,7 @@ function startTrail(q){
   const r={id:q.id,c:q.c,step:'easy',fails:0,used:[q.id],mid:false,back:S.sess.kind==='review'?S.sess.next:(q.l%3)+1};
   r.mid=q.l===3&&candidates(r,2).length>0;
   delete S.due[q.id];S.sess.rec=r;
-  return 'Leia a correção. Agora vem uma fácil de "'+CONC[q.c]+'" para firmar a base e, depois, você refaz esta questão.';
+  return 'Leia a correção. Agora vem outra de "'+CONC[q.c]+'" para firmar a base e, depois, você refaz esta questão.';
 }
 function advanceTrail(q,ok){
   const r=S.sess.rec,n=S.sess.n;
@@ -381,16 +381,16 @@ function advanceTrail(q,ok){
     delete S.due[q.id];
     r.mid=QMAP[r.id].l===3&&(r.step==='mid'||candidates(r,2).length>0);
     r.step=r.step==='easy'&&r.mid?'mid':'retry';
-    return r.step==='mid'?'Base firme. Agora uma média do mesmo assunto.':'Boa! Agora refaça a questão que você errou.';
+    return r.step==='mid'?'Base firme. Agora mais uma do mesmo assunto.':'Boa! Agora refaça a questão que você errou.';
   }
   r.fails++;
   if(q.id!==r.id)S.due[q.id]=n+REV_PAUSE+1;
   if(r.fails>=MAX_FAILS){
     S.due[r.id]=n+REV_PAUSE;S.sess.next=1;S.sess.rec=null;
-    return 'Vamos dar um respiro neste assunto. Ele volta daqui a algumas questões, e o nível recomeça no Fácil.';
+    return 'Vamos dar um respiro neste assunto. Ele volta daqui a algumas questões.';
   }
   r.step='easy';
-  return 'Sem problema: leia a correção e tente outra fácil do mesmo assunto.';
+  return 'Sem problema: leia a correção e tente outra do mesmo assunto.';
 }
 function leaveTrail(){ // troca de caderno/filtro no meio da trilha: não perde o erro
   if(S.sess.rec){S.due[S.sess.rec.id]=S.sess.n+2;S.sess.rec=null;}
@@ -402,7 +402,7 @@ function pickTrail(){
   const seen=q=>S.stats[q.id]?S.stats[q.id].lastAt+1:0; // prefere inéditas; depois, as vistas há mais tempo
   const list=candidates(r,r.step==='mid'?2:1),min=Math.min(...list.map(seen));
   const best=list.filter(q=>seen(q)===min),pick=best[Math.floor(Math.random()*best.length)];
-  S.sess.why=(r.step==='mid'?'Degrau médio':'Degrau fácil')+(pick.c===r.c?' do mesmo assunto da questão que você errou.':' do mesmo tema da questão que você errou.');
+  S.sess.why='Questão de reforço.';
   return pick;
 }
 function boosts(){ // peso por assunto: erros e favoritas aumentam
@@ -434,7 +434,7 @@ function pickNext(){
     S.sess.kind='review';
     S.sess.why=s&&s.last===0?'Revisão: esta ficou pendente. Vamos tentar de novo.'
       :s&&s.wrong?'Revisão: você já virou esta de erro para acerto. Confirme que fixou.'
-      :'Revisão: você favoritou esta questão (difícil para você).';
+      :'Revisão: você favoritou esta questão.';
     return late[0];
   }
   S.sess.kind='cycle';
@@ -459,7 +459,7 @@ function pickNext(){
   for(let i=0;i<cand.length;i++){r-=ws[i];if(r<=0){pick=cand[i];break;}}
   const s=S.stats[pick.id];let why;
   if(s&&s.last===0)why='Você errou esta questão antes — voltou para reforço.';
-  else if(isFav(pick.id))why='Você favoritou esta questão (difícil para você).';
+  else if(isFav(pick.id))why='Você favoritou esta questão.';
   else if(!s&&tb[pick.c]>1.6)why='Questão nova de um assunto em que você tem mais dificuldade.';
   else if(!s)why='Questão nova.';
   else why='Revisão.';
@@ -535,17 +535,17 @@ function viewStudy(){
   }
   if(!S.sess.cur||!QMAP[S.sess.cur]){nextQuestion();return;}
   const q=QMAP[S.sess.cur],ans=S.sess.ans;
-  const r=S.sess.rec,nextLv=ans?S.sess.next:q.l;
+  const r=S.sess.rec;
   if(r){
-    const st=[['x','✘ Errou'],['easy','Fácil']];if(r.mid)st.push(['mid','Médio']);st.push(['retry','Refazer a errada']);
+    const st=[['x','✘ Errou'],['easy','Reforço']];if(r.mid)st.push(['mid','Reforço 2']);st.push(['retry','Refazer a errada']);
     const at=st.findIndex(x=>x[0]===r.step);
-    $app.append(h('div',{class:'small muted',style:'margin-bottom:6px'},'Trilha do erro ao acerto · ',h('b',{},CONC[r.c])),
+    $app.append(h('div',{class:'small muted',style:'margin-bottom:6px'},'Trilha do erro ao acerto',ans&&h('b',{},' · '+CONC[r.c])),
       h('div',{class:'steps'},st.map((x,i)=>h('div',{class:i===at?'cur':i===0?'miss':i<at?'done':''},(i===at&&ans?'Próxima: ':'')+x[1]))));
-  }else $app.append(h('div',{class:'steps'},[1,2,3].map(l=>h('div',{class:l===nextLv?'cur':''},(l!==nextLv?'':ans?'Próxima: ':'Agora: ')+LV[l]))));
+  } // nível e assunto só aparecem depois da resposta, para não influenciar o aluno
 
   const card=h('div',{class:'card'});
   card.append(h('div',{class:'row spread'},
-    h('div',{class:'row'},h('span',{class:'chip'},TOPICS[q.t]+' · '+CONC[q.c]),h('span',{class:'chip lv'+q.l},LV[q.l])),
+    h('div',{class:'row'},ans?h('span',{class:'chip'},TOPICS[q.t]+' · '+CONC[q.c]):h('span',{class:'chip'},'Julgue o item'),ans&&h('span',{class:'chip lv'+q.l},'Nível: '+LV[q.l])),
     starBtn(q.id)));
   card.append(h('p',{class:'stmt'},q.q));
   const mk=(val,label)=>h('button',{class:'big'+(ans&&ans.choice===val?' sel':''),disabled:!!ans,onclick:()=>answer(val)},label);
@@ -556,7 +556,7 @@ function viewStudy(){
         :'✘ Você marcou '+(ans.choice?'CERTO':'ERRADO')+', mas o item está '+(q.a?'CERTO.':'ERRADO.')),
       ans.ok?null:h('b',{},'Correção: '),q.e));
     if(S.sess.msg)card.append(h('div',{class:'next'},S.sess.msg));
-    const label=!r?'Próxima':r.step==='retry'?'Refazer a que errei':r.step==='mid'?'Subir para uma média':'Praticar uma fácil deste assunto';
+    const label=!r?'Próxima':r.step==='retry'?'Refazer a que errei':'Praticar mais uma deste assunto';
     card.append(h('div',{class:'row',style:'margin-top:14px'},
       h('button',{class:'pri',onclick:nextQuestion},label+' ▶ (Enter)'),
       h('span',{class:'small muted'},'F = favoritar')));
